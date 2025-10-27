@@ -1,0 +1,6 @@
+@GolfService.Api_HostAddress = http://localhost:5037
+
+GET {{GolfService.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

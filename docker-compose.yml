@@ -1,0 +1,24 @@
+﻿services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+    restart: on-failure
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m" # Giới hạn kích thước log file
+        max-file: "3"   # Số lượng file log tối đa
+    volumes:
+      - app-data:/app/data # Volume để lưu dữ liệu nếu cần
+    networks:
+      nextx-net:
+        aliases:
+          - golf
+networks:
+  nextx-net:
+    external: true
+volumes:
+  app-data:

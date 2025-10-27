@@ -1,0 +1,58 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35913.81
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}"
+	ProjectSection(SolutionItems) = preProject
+		.dockerignore = .dockerignore
+		.gitignore = .gitignore
+		docker-compose.yml = docker-compose.yml
+		Dockerfile = Dockerfile
+		README.md = README.md
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GolfService.Api", "GolfService.Api\GolfService.Api.csproj", "{69F33992-1685-9C88-FF46-A309E6F4546F}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GolfService.Application", "GolfService.Application\GolfService.Application.csproj", "{73A334CF-D700-1E60-F2FA-09FEF115B9C8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GolfService.Domain", "GolfService.Domain\GolfService.Domain.csproj", "{53844FD8-9D88-9A30-3A71-29BA720F96AD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GolfService.Infrastructure", "GolfService.Infrastructure\GolfService.Infrastructure.csproj", "{3DC892C4-1882-5E83-4CEC-2D205AE1A073}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GolfService.Share", "GolfService.Share\GolfService.Share.csproj", "{1BE722E2-5E13-0BF3-F7B9-45D20D440CA0}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{69F33992-1685-9C88-FF46-A309E6F4546F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{69F33992-1685-9C88-FF46-A309E6F4546F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{69F33992-1685-9C88-FF46-A309E6F4546F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{69F33992-1685-9C88-FF46-A309E6F4546F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73A334CF-D700-1E60-F2FA-09FEF115B9C8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73A334CF-D700-1E60-F2FA-09FEF115B9C8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73A334CF-D700-1E60-F2FA-09FEF115B9C8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73A334CF-D700-1E60-F2FA-09FEF115B9C8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{53844FD8-9D88-9A30-3A71-29BA720F96AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{53844FD8-9D88-9A30-3A71-29BA720F96AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{53844FD8-9D88-9A30-3A71-29BA720F96AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{53844FD8-9D88-9A30-3A71-29BA720F96AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3DC892C4-1882-5E83-4CEC-2D205AE1A073}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3DC892C4-1882-5E83-4CEC-2D205AE1A073}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3DC892C4-1882-5E83-4CEC-2D205AE1A073}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3DC892C4-1882-5E83-4CEC-2D205AE1A073}.Release|Any CPU.Build.0 = Release|Any CPU
+		{1BE722E2-5E13-0BF3-F7B9-45D20D440CA0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1BE722E2-5E13-0BF3-F7B9-45D20D440CA0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1BE722E2-5E13-0BF3-F7B9-45D20D440CA0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1BE722E2-5E13-0BF3-F7B9-45D20D440CA0}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {9189B3E7-0305-416F-8361-A3213D2F1DBD}
+	EndGlobalSection
+EndGlobal
