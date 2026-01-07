@@ -3315,66 +3315,47 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
         public async Task<string> CancelBookingScheduleAsync(CancelReqDto cancelReqDto, CancellationToken cancellation)
         {
             MetaRespones metaResponse = new MetaRespones();
-            try
+            if (_dbConnection.State != ConnectionState.Open)
             {
-                // Lấy giá trị header
-                var header = GetValueHeader.GetData(_httpContextAccessor.HttpContext.Request);
-                // Kiểm tra xem header có null hay không
-                if (string.IsNullOrEmpty(header.TenantId) || string.IsNullOrEmpty(header.UserId))
+                _dbConnection.Open();
+            }
+            using (var transaction = _dbConnection.BeginTransaction())
+            {
+                try
                 {
-                    bool isLocalhost = _httpContextAccessor.HttpContext.Request.Host.Host.Contains("localhost");
-                    if (!isLocalhost)
+                    // Lấy giá trị header
+                    var header = GetValueHeader.GetData(_httpContextAccessor.HttpContext.Request);
+                    // Kiểm tra xem header có null hay không
+                    if (string.IsNullOrEmpty(header.TenantId) || string.IsNullOrEmpty(header.UserId))
                     {
-                        metaResponse.status_code = 1;
-                        metaResponse.message = string.IsNullOrEmpty(header.TenantId) == true ? "tenant_Id is required." : "" +
-                                               string.IsNullOrEmpty(header.UserId) == true ? " user_Id is required." : "";
-
-                        return JsonSerializer.Serialize(new
+                        bool isLocalhost = _httpContextAccessor.HttpContext.Request.Host.Host.Contains("localhost");
+                        if (!isLocalhost)
                         {
-                            meta = metaResponse,
-                            data = new object()
-                        });
+                            metaResponse.status_code = 1;
+                            metaResponse.message = string.IsNullOrEmpty(header.TenantId) == true ? "tenant_Id is required." : "" +
+                                                   string.IsNullOrEmpty(header.UserId) == true ? " user_Id is required." : "";
+
+                            return JsonSerializer.Serialize(new
+                            {
+                                meta = metaResponse,
+                                data = new object()
+                            });
+                        }
+
+                    }
+                    else
+                    {
+                        cancelReqDto.tenant_id = string.IsNullOrEmpty(header.TenantId) != true ? uint.Parse(header.TenantId) : null;
+                        cancelReqDto.user_id = string.IsNullOrEmpty(header.UserId) != true ? uint.Parse(header.UserId) : null;
                     }
 
-                }
-                else
-                {
-                    cancelReqDto.tenant_id = string.IsNullOrEmpty(header.TenantId) != true ? uint.Parse(header.TenantId) : null;
-                    cancelReqDto.user_id = string.IsNullOrEmpty(header.UserId) != true ? uint.Parse(header.UserId) : null;
-                }
-
-                // Kiểm tra xem deposit_amount có hay khong
-                string bookingScheduleQuery = @" select bp.id, bp.code, bp.deposit_amount, bp.member_payment, bp.final_total_amount, bp.is_cancel, bp.tenant_id, 
+                    // Kiểm tra xem deposit_amount có hay khong
+                    string bookingScheduleQuery = @" select bp.id, bp.code, bp.deposit_amount, bp.member_payment, bp.final_total_amount, bp.is_cancel, bp.tenant_id, 
                                                 bp.user_id, bp.member_id, bp.branch_id, bp.employee_id
                                                 from booking_pitches bp
                                                 where bp.parent_id  is null and bp.code = @code ";
-                var rawBookingSchedule = await _dbConnection.QueryFirstOrDefaultAsync<CancelResDto>(bookingScheduleQuery, new { code = cancelReqDto.booking_code });
-                if (rawBookingSchedule == null)
-                {
-                    metaResponse.status_code = 1;
-                    metaResponse.message = "Không tìm thấy lịch đặt với mã code: " + cancelReqDto.booking_code;
-                    return JsonSerializer.Serialize(new
-                    {
-                        meta = metaResponse,
-                        data = new List<object>()
-                    });
-                }
-                if (rawBookingSchedule.is_cancel == 1)
-                {
-                    metaResponse.status_code = 1;
-                    metaResponse.message = "Lịch đặt đã được hủy trước đó";
-                    return JsonSerializer.Serialize(new
-                    {
-                        meta = metaResponse,
-                        data = new List<object>()
-                    });
-                }
-                if (cancelReqDto.is_app == 1)
-                {
-                    string updateAppBookingQuery = @" update booking_pitches set is_cancel = 1 ,updated_at = NOW(), payment_status_app='unpaid' 
-                                                        where (code = @code and tenant_id = @tenant_id and member_id = @member_id and is_app = 1 ) or (id = @id and booking_type ='event_booking') ";
-                    var cancelExcute = await _dbConnection.ExecuteAsync(updateAppBookingQuery, new { code = cancelReqDto.booking_code, tenant_id = cancelReqDto.tenant_id, member_id = cancelReqDto.member_id, id = cancelReqDto.id });
-                    if (cancelExcute <= 0)
+                    var rawBookingSchedule = await _dbConnection.QueryFirstOrDefaultAsync<CancelResDto>(bookingScheduleQuery, new { code = cancelReqDto.booking_code }, transaction);
+                    if (rawBookingSchedule == null)
                     {
                         metaResponse.status_code = 1;
                         metaResponse.message = "Không tìm thấy lịch đặt với mã code: " + cancelReqDto.booking_code;
@@ -3384,26 +3365,54 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                             data = new List<object>()
                         });
                     }
-                    else
+                    if (rawBookingSchedule.is_cancel == 1)
                     {
-                        metaResponse.message = "Hủy lịch đặt thành công";
+                        metaResponse.status_code = 1;
+                        metaResponse.message = "Lịch đặt đã được hủy trước đó";
                         return JsonSerializer.Serialize(new
                         {
                             meta = metaResponse,
                             data = new List<object>()
                         });
                     }
-
-                }
-
-                if (rawBookingSchedule.deposit_amount > 0 || rawBookingSchedule.member_payment > 0)
-                {
-                    if (_dbConnection.State != ConnectionState.Open)
+                    if (cancelReqDto.is_app == 1)
                     {
-                        _dbConnection.Open();
+                        string updateAppBookingQuery = @" update booking_pitches set is_cancel = 1 ,updated_at = NOW(), payment_status_app='unpaid' 
+                                                        where (code = @code and tenant_id = @tenant_id and member_id = @member_id and is_app = 1 ) or (id = @id and booking_type ='event_booking') ";
+                        var cancelExcute = await _dbConnection.ExecuteAsync(updateAppBookingQuery, new { code = cancelReqDto.booking_code, tenant_id = cancelReqDto.tenant_id, member_id = cancelReqDto.member_id, id = cancelReqDto.id }, transaction);
+                        if (cancelExcute <= 0)
+                        {
+                            metaResponse.status_code = 1;
+                            metaResponse.message = "Không tìm thấy lịch đặt với mã code: " + cancelReqDto.booking_code;
+                            return JsonSerializer.Serialize(new
+                            {
+                                meta = metaResponse,
+                                data = new List<object>()
+                            });
+                        }
+                        else
+                        {
+                            metaResponse.message = "Hủy lịch đặt thành công";
+                            return JsonSerializer.Serialize(new
+                            {
+                                meta = metaResponse,
+                                data = new List<object>()
+                            });
+                        }
+
                     }
-                    using (var transaction = _dbConnection.BeginTransaction())
+                    if (rawBookingSchedule.order_id != null)
                     {
+                        var totalHour = await _dbConnection.QueryFirstOrDefaultAsync<double>(@"select COALESCE(sum(bp.max_hour), 0) as total_hour from booking_pitches bp
+                                                              where bp.code =@code and bp.parent_id  is not null group by bp.code", new { code = cancelReqDto.booking_code }, transaction);
+                        await _dbConnection.ExecuteAsync(@"UPDATE orders 
+                                                            SET number_rehearsal_used = number_rehearsal_used - @total_hour, updated_at = NOW() 
+                                                          WHERE id = @order_id ;", new { order_id = rawBookingSchedule.order_id, total_hour = totalHour }, transaction);
+
+                    }
+                    if (rawBookingSchedule.deposit_amount > 0 || rawBookingSchedule.member_payment > 0)
+                    {
+
                         try
                         {
                             string cancelBookingScheduleQuery = @"UPDATE booking_pitches
@@ -3486,40 +3495,49 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                                 data = new List<object>()
                             });
                         }
+
                     }
-                }
-                else
-                {
-                    string deleteBookingScheduleQuery = @"Delete from booking_pitches WHERE code = @code;";
-                    var cancelExcute = await _dbConnection.ExecuteAsync(deleteBookingScheduleQuery, new { code = cancelReqDto.booking_code });
-                    if (cancelExcute <= 0)
+                    else
                     {
-                        metaResponse.status_code = 1;
-                        metaResponse.message = "Không tìm thấy lịch đặt với mã code: " + cancelReqDto.booking_code;
-                        return JsonSerializer.Serialize(new
+                        string deleteBookingScheduleQuery = @"Delete from booking_pitches WHERE code = @code;";
+                        var cancelExcute = await _dbConnection.ExecuteAsync(deleteBookingScheduleQuery, new { code = cancelReqDto.booking_code }, transaction);
+                        if (cancelExcute <= 0)
                         {
-                            meta = metaResponse
-                        });
+                            metaResponse.status_code = 1;
+                            metaResponse.message = "Không tìm thấy lịch đặt với mã code: " + cancelReqDto.booking_code;
+                            // Rollback giao dịch nếu có lỗi
+                            transaction.Rollback();
+                            _dbConnection.Close();
+                            return JsonSerializer.Serialize(new
+                            {
+                                meta = metaResponse
+                            });
+                        }
                     }
+                    transaction.Commit();
+                    _dbConnection.Close();
+                    return JsonSerializer.Serialize(new
+                    {
+                        meta = metaResponse
+                    });
                 }
-                return JsonSerializer.Serialize(new
+                catch (Exception ex)
                 {
-                    meta = metaResponse
-                });
-            }
-            catch (Exception ex)
-            {
-                // Gán giá trị cho metaResponse
-                metaResponse.status_code = 1;
-                metaResponse.message = ex.Message;
+                    // Gán giá trị cho metaResponse
+                    metaResponse.status_code = 1;
+                    metaResponse.message = ex.Message;
+                    // Rollback giao dịch nếu có lỗi
+                    transaction.Rollback();
+                    _dbConnection.Close();
+                    var errorResult = new
+                    {
+                        meta = metaResponse
+                    };
 
-                var errorResult = new
-                {
-                    meta = metaResponse
-                };
-
-                return JsonSerializer.Serialize(errorResult);
+                    return JsonSerializer.Serialize(errorResult);
+                }
             }
+
             throw new NotImplementedException();
         }
         public async Task<string> PaymentBookingScheduleASync(PaymentBookingScheduleReqDto paymentBookingScheduleReqDto, CancellationToken cancellation)
@@ -3555,7 +3573,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                 var parameters = new DynamicParameters();
                 parameters.Add("@code", paymentBookingScheduleReqDto.code);
                 var rawBookingSchedule = await _dbConnection.QueryFirstOrDefaultAsync<VisualDayScheduleDetailDto>(bookingScheduleQuery, parameters);
-                if (rawBookingSchedule != null )
+                if (rawBookingSchedule != null)
                 {
                     // Bắt đầu giao dịch
                     if (_dbConnection.State != ConnectionState.Open)
@@ -3595,7 +3613,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
 
                             foreach (var payment in payments)
                             {
-                                
+
                                 string insertGymIncometSql = @"INSERT INTO gym_incomes 
                                                 (code, order_date, refer_id, refer_type, payment_type,
                                                  total_money, payment_method, member_id, employee_id, bank_account_id,
@@ -3614,7 +3632,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                                     refer_id = rawBookingSchedule.id,
                                     refer_type = "booking_pitch",
                                     payment_type = PaymentHelper.GetPaymentMethodName((uint)payment.id),
-                                    total_money = payment.id == 30492u? (decimal)((double)fConvertValue * (double)payment.value) : (decimal)payment.value,
+                                    total_money = payment.id == 30492u ? (decimal)((double)fConvertValue * (double)payment.value) : (decimal)payment.value,
                                     payment_method = paymentBookingScheduleReqDto.payment_method ?? "debit",
                                     member_id = paymentBookingScheduleReqDto.member_id == null ? rawBookingSchedule.member_id : paymentBookingScheduleReqDto.member_id,
                                     tenant_id = paymentBookingScheduleReqDto.tenant_id == null ? rawBookingSchedule.tenant_id : paymentBookingScheduleReqDto.tenant_id,
@@ -3629,9 +3647,9 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                                     payment_type_debit = payment.id == 31586u ? 1 : 0
                                 }, transaction);
 
-                                if(payment.id == 30492u) // nếu là thẻ tín dụng thì lưu vào bảng transaction_payments
+                                if (payment.id == 30492u) // nếu là thẻ tín dụng thì lưu vào bảng transaction_payments
                                 {
-                                   
+
                                     pointToMoney = pointToMoney + (decimal)((double)fConvertValue * (double)payment.value);
                                     string insertPointMemberQuery = @"INSERT INTO point_member 
                                                 ( member_id, type, total_point, f_convert,total_money,
@@ -3659,11 +3677,11 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                                 }
                             }
 
-                            
-                            // tính tổng tiền thanh toán
-                            var totalPayment = paymentBookingScheduleReqDto.payment_methods.Where(x=>x.id != 30492u).Sum(x => x.value) + pointToMoney;
 
-                            
+                            // tính tổng tiền thanh toán
+                            var totalPayment = paymentBookingScheduleReqDto.payment_methods.Where(x => x.id != 30492u).Sum(x => x.value) + pointToMoney;
+
+
 
                             // Cập nhật thông tin thanh toán vào bảng booking_pitches
                             string updateBookingScheduleSql = @"UPDATE booking_pitches
@@ -3700,7 +3718,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                             transaction.Rollback();
                             _dbConnection.Close();
                             metaResponse.status_code = 1;
-                            metaResponse.message = "Lỗi khi thực hiện giao dịch: " + ex.Message +"|" + ex.StackTrace;
+                            metaResponse.message = "Lỗi khi thực hiện giao dịch: " + ex.Message + "|" + ex.StackTrace;
                             return JsonSerializer.Serialize(new
                             {
                                 meta = metaResponse,

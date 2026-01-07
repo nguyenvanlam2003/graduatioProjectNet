@@ -19,5 +19,6 @@ namespace GolfService.Application.Common.Dtos.Booking_pitch.Response
         public uint? employee_id { get; set; }
         public uint? user_id { get; set; }
         public uint? member_id { get; set; }
+        public uint? order_id { get; set; }
     }
 }
