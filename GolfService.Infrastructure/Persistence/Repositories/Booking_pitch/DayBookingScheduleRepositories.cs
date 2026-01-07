@@ -3351,7 +3351,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
 
                     // Kiểm tra xem deposit_amount có hay khong
                     string bookingScheduleQuery = @" select bp.id, bp.code, bp.deposit_amount, bp.member_payment, bp.final_total_amount, bp.is_cancel, bp.tenant_id, 
-                                                bp.user_id, bp.member_id, bp.branch_id, bp.employee_id
+                                                bp.user_id, bp.member_id, bp.branch_id, bp.employee_id, bp.order_id
                                                 from booking_pitches bp
                                                 where bp.parent_id  is null and bp.code = @code ";
                     var rawBookingSchedule = await _dbConnection.QueryFirstOrDefaultAsync<CancelResDto>(bookingScheduleQuery, new { code = cancelReqDto.booking_code }, transaction);
@@ -3408,7 +3408,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Booking_pitch
                         await _dbConnection.ExecuteAsync(@"UPDATE orders 
                                                             SET number_rehearsal_used = number_rehearsal_used - @total_hour, updated_at = NOW() 
                                                           WHERE id = @order_id ;", new { order_id = rawBookingSchedule.order_id, total_hour = totalHour }, transaction);
-
+                        _logger.LogInformation($"Cập nhật số buổi tập trong đơn hàng sau khi hủy lịch đặt: Order ID = {rawBookingSchedule.order_id}, Số giờ đã sử dụng = {totalHour}");
                     }
                     if (rawBookingSchedule.deposit_amount > 0 || rawBookingSchedule.member_payment > 0)
                     {

@@ -42,4 +42,8 @@
     <ProjectReference Include="..\GolfService.Domain\GolfService.Domain.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Reports\" />
+  </ItemGroup>
+
 </Project>
