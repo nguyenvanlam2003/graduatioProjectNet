@@ -1,11 +1,11 @@
 ﻿using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using GolfService.Application.Common.Configuration.Mappers;
-using GolfService.Application.Reports.RatioNewRenew.Queries;
 using GolfService.Application.Helper.Common;
 using FluentValidation;
 using GolfService.Application.Common.Behaviors;
 using MediatR;
+using GolfService.Application.Reports.ReportDebit.Queries;
 
 namespace GolfService.Application
 {
@@ -19,7 +19,7 @@ namespace GolfService.Application
             // addMediaR
             service.AddMediatR(cfg =>
             {
-                cfg.RegisterServicesFromAssemblies(typeof(RatioNewRenewQuery).Assembly);
+                cfg.RegisterServicesFromAssemblies(typeof(ReportDebitQuery).Assembly);
                 cfg.AddBehavior(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
             });
             // Add FluentValidation

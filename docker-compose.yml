@@ -1,24 +1,15 @@
-﻿services:
+﻿version: '3.9'
+
+services:
   api:
     build:
-      context: .
+      context: . 
       dockerfile: Dockerfile
+    container_name: golf_service_container
     environment:
       - ASPNETCORE_ENVIRONMENT=Development
-    restart: on-failure
-    logging:
-      driver: "json-file"
-      options:
-        max-size: "10m" # Giới hạn kích thước log file
-        max-file: "3"   # Số lượng file log tối đa
-    volumes:
-      - app-data:/app/data # Volume để lưu dữ liệu nếu cần
-    networks:
-      nextx-net:
-        aliases:
-          - golf
-networks:
-  nextx-net:
-    external: true
-volumes:
-  app-data:
+      - ASPNETCORE_URLS=http://+:7145     # ép app lắng nghe trên cổng 7145
+    ports:
+      - "9000:7145"                       
+    restart: unless-stopped
+    

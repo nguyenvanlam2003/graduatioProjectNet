@@ -1,21 +1,7 @@
 ﻿using System.Net.Mime;
 using GolfService.Api.EventBusConsumer;
-using GolfService.Application.Kpi.Queries;
-using GolfService.Application.Reports.RatioNewRenew.Queries;
-using GolfService.Application.Reports.RenenueService.Queries;
-using GolfService.Application.Reports.ReportAnalyzePeakHourRetail.Queries;
-using GolfService.Application.Reports.ReportCustomerComeback.Queries;
-using GolfService.Application.Reports.ReportEfficiencyLessonEachHlv.Queries;
-using GolfService.Application.Reports.ReportMeasurComboVsSingleService.Queries;
-using GolfService.Application.Reports.ReportNumberMemberBuyCourse;
-using GolfService.Application.Reports.ReportNumberPrdSvcThisYearLastyear.Queries;
-using GolfService.Application.Reports.ReportProgramPromotion;
-using GolfService.Application.Reports.ReportRetailBehavior;
-using GolfService.Application.Reports.ReportRevenueFromHlvBySbdd;
-using GolfService.Application.Reports.ReportRevenueHlv.Queries;
-using GolfService.Application.Reports.ReportSegmentMemberByValue.Queries;
-using GolfService.Application.Reports.ReportServiceCustomerOdd.Queries;
-using GolfService.Application.Reports.ReportTypeMemberAndSeniorMember.Queries;
+using GolfService.Application.Consumer;
+using GolfService.Application.Helpers.RabbitMq;
 using GolfService.Share.MessageContract;
 using MassTransit;
 
@@ -25,29 +11,12 @@ namespace GolfService.Api.Configurations
     {
         public static IServiceCollection AddMassTransitConfig(this IServiceCollection services, IConfiguration configuration)
         {
+            services.AddSingleton<RabbitMqPublisher>();
             services.AddMassTransit(x =>
             {
                 // Register consumers for each message-query pair
-                x.AddConsumer<BaseConsumer<ExportExcelReportServiceMessage, ExportExcelRevenueServiceQuery>>();
-                x.AddConsumer<BaseConsumer<ReportRevenueHLVByCashFlowMessage, ReportRevenueHlvExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportRevenueHLVByCashFlowReverseMessage, ReportRevenueHlvReverseExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportRevenueFromHlvBySbddMessage, ReportRevenueHlvExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportRevenueFromHlvBySbddReverseMessage, ReportRevenueFromHlvReverseExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportSvCustomerOddMessage, ReportSvCustomerOddExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportSvCustomerOddReverseMessage, ReportSvCustomerOddReverseExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportProportionNewRenewMessage, ReportProportionNewRenewExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportProportionNewRenewReverseMessage, ReportProportionNRReverseExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportProgramPromotionMessage, ReportProgramPromotionExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportCustomerComebackMessage, ReportCusComebackExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportMeasurComboVsSingleServiceMessage, ReportMeasurComboVsSingleExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportAnalyzePeakHourRetailMessage, ReportAnalyzePeakHourRetailExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportRetailBehaviorMessage, ReportRetailBehaviorQueriesExportExcel>>();
-                x.AddConsumer<BaseConsumer<ReportNumberPrdSvThisyearLastyearMessage, ReportNumberPrdSvcThisYearLastYearExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportNumberMemberBuyCourseMessage, ReportNumberMemberBuyCourseExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportSegmentMemberByValueMessage, ReportSegmentMemberByValueExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportEfficienLessonEachHlvMessage, ReportEfficiencyLessonEachHlvExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<ReportTypeMemberAndSeniorMemberMessage, ReportTypeMemberAndSeniorMemberExportExcelQueries>>();
-                x.AddConsumer<BaseConsumer<KpiReportMessage, KpiReportExportExcelQuery>>();
+                x.AddConsumers(typeof(ExportReportConsumer).Assembly);
+                x.AddConsumers(typeof(ExportTotalRevenueConsumer).Assembly);
 
                 x.UsingRabbitMq((context, cfg) =>
                 {
@@ -71,7 +40,15 @@ namespace GolfService.Api.Configurations
                         // Mark as raw JSON to bypass MassTransit envelope
                         context.ContentType = new ContentType("application/json");
                     }));
-
+                    cfg.ReceiveEndpoint("export_report_excel_template_worker", e =>
+                    {
+                        e.ConfigureConsumer<ExportReportConsumer>(context);
+                    });
+                    // 🔹 Tạo queue và gán consumer vào
+                    cfg.ReceiveEndpoint("export_excel_template_worker_flexcel", e =>
+                    {
+                        e.ConfigureConsumer<ExportTotalRevenueConsumer>(context);
+                    });
                 });
             });
 

@@ -89,7 +89,7 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Einvoices
                 string message = string.Empty;
                 if (exportedId.Any())
                 {
-                    message = $"Các ID sau đã được xuất hóa đơn: {string.Join(", ", exportedId)}";
+                    metaResponse.message = $"Các ID sau đã được xuất hóa đơn: {string.Join(", ", exportedId)}";
                 }
                 var configQuery = "SELECT * FROM app_settings WHERE `key`='config.e_invoice' and tenant_id=@tenant_id";
                 string dataQuery = "";

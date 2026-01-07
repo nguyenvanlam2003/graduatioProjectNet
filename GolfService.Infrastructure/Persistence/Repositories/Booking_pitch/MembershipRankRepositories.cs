@@ -9,7 +9,6 @@ using AutoMapper.Execution;
 using Dapper;
 using GolfService.Application.Common.Dtos;
 using GolfService.Application.Common.Dtos.MembershipRanks.RequestDto;
-using GolfService.Application.Common.Dtos.Reports.CourseMembershipSummary.RequestDto;
 using GolfService.Application.Common.Interfaces.MembershipRanks;
 using GolfService.Infrastructure.Helper.Common;
 using GolfService.Infrastructure.Helper.MembershipRanks;

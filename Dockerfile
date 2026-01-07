@@ -11,7 +11,7 @@ FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 
 # Mở cổng và chạy ứng dụng
-EXPOSE 80
+EXPOSE 7145
 
 COPY --from=build /app/publish/* .
 ENTRYPOINT ["dotnet", "GolfService.Api.dll"]

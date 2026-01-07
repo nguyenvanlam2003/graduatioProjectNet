@@ -77,14 +77,20 @@ namespace GolfService.Infrastructure.Helper.booking_pitchs
 
                         // kiểm tra số giờ đã sử dụng và số giờ đăng ký mới có vượt quá số giờ tập không
                         double newRehearsalHours = 0;
-                        foreach(var item in bookingScheduleDto.detail)
+                        double oldRehearsalHours = 0;
+                        if (bookingScheduleDto.id != null && bookingScheduleDto.id != 0)
+                        {
+                            oldRehearsalHours = await _dbConnection.QueryFirstOrDefaultAsync<double>(@"select COALESCE(sum(bp.max_hour), 0) as total_hour from booking_pitches bp
+                                                              where bp.code =@code and bp.parent_id  is not null group by bp.code", new { code = bookingScheduleDto.code }, transaction);
+                        }
+                        foreach (var item in bookingScheduleDto.detail)
                         {
                             if (item.max_hour != null && item.max_hour > 0)
                             {
                                 newRehearsalHours += (double)item.max_hour.Value;
                             }
                         }
-                        if(newRehearsalHours + orderExists.number_rehearsal_used > orderExists.number_rehearsal)
+                        if (newRehearsalHours + orderExists.number_rehearsal_used - oldRehearsalHours > orderExists.number_rehearsal)
                         {
                             metaResponse.status_code = 1;
                             metaResponse.message = "Số giờ đăng ký mới vượt quá số giờ tập trong hợp đồng.";
@@ -97,12 +103,13 @@ namespace GolfService.Infrastructure.Helper.booking_pitchs
 
                         // cập nhật số giờ đã sử dụng trong hợp đồng
                         string updateOrderSql = @"UPDATE orders 
-                                                SET number_rehearsal_used = number_rehearsal_used + @newRehearsalHours 
+                                                SET number_rehearsal_used = number_rehearsal_used + @newRehearsalHours - @oldRehearsalHours
                                                 WHERE id = @order_id";
-                        await _dbConnection.ExecuteAsync(updateOrderSql, new 
+                        await _dbConnection.ExecuteAsync(updateOrderSql, new
                         {
                             newRehearsalHours = newRehearsalHours,
-                            order_id = bookingScheduleDto.order_id
+                            order_id = bookingScheduleDto.order_id,
+                            oldRehearsalHours = oldRehearsalHours,
                         }, transaction);
                     }
 
