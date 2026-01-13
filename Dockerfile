@@ -12,6 +12,11 @@ WORKDIR /app
 
 # Mở cổng và chạy ứng dụng
 EXPOSE 7145
+# ✅ Tạo thư mục reports bên trong container
+RUN mkdir -p /app/Reports
+
 
 COPY --from=build /app/publish/* .
+# copy thư mục templates excel
+COPY --from=build /app/GolfService.Api/Templates ./Templates  
 ENTRYPOINT ["dotnet", "GolfService.Api.dll"]
