@@ -335,12 +335,12 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Einvoices
                             itemCode = s.product_code,
                             itemName = s.product_name,
                             unitName = s.actual_name,
-                            unitPrice = (s.unit_price ?? 0),
-                            quantity = (decimal)(s.quantity ?? 0),
-                            discount = (decimal)(s.discount ?? 0),
-                            itemTotalAmountWithoutTax = (decimal)(s.unit_price ?? 0) * (decimal)(s.quantity ?? 0),
-                            taxPercentage = s.tax_rate == null ? -2 : (decimal)s.tax_rate,
-                            taxAmount = (decimal)(s.item_tax ?? 0),
+                            unitPrice = Math.Round((s.unit_price ?? 0),0),
+                            quantity = Math.Round((decimal)(s.quantity ?? 0),0),
+                            discount = Math.Round((decimal)(s.discount ?? 0),0),
+                            itemTotalAmountWithoutTax = Math.Round((decimal)(s.unit_price ?? 0) * (decimal)(s.quantity ?? 0),0),
+                            taxPercentage = s.tax_rate == null ? -2 : Math.Round((decimal)s.tax_rate,0),
+                            taxAmount = Math.Round((decimal)(s.item_tax ?? 0),0),
                         }).ToList();
                     }
                     else
@@ -384,11 +384,11 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Einvoices
                                 itemCode = item_gym.order_code,
                                 itemName = item_gym.order_name,
                                 unitName = "",
-                                unitPrice = (decimal)item_gym.total_order_discount,
+                                unitPrice = Math.Round((decimal)item_gym.total_order_discount,0),
                                 quantity =(decimal)1,
-                                discount = (decimal)(item_gym.discount ?? 0),
-                                itemTotalAmountWithoutTax = (decimal)item_gym.total_order_discount,
-                                taxPercentage = item_gym.f_vat == null ? -2 : (decimal)item_gym.f_vat,
+                                discount = Math.Round((decimal)(item_gym.discount ?? 0),0),
+                                itemTotalAmountWithoutTax = Math.Round((decimal)item_gym.total_order_discount,0),
+                                taxPercentage = item_gym.f_vat == null ? -2 : Math.Round((decimal)item_gym.f_vat,0),
                                 taxAmount = (decimal)(item_gym.m_vat ?? 0),
                             }
                         };
@@ -434,11 +434,11 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Einvoices
 
                     // === TÍNH TỔNG ===
 
-                    var sumOfTotalLineAmountWithoutTax = itemInfo.Sum(x => x.unitPrice * x.quantity);
-                    var totalAmountWithoutTax = itemInfo.Sum(x => x.itemTotalAmountWithoutTax);
-                    var totalTaxAmount = itemInfo.Sum(x => x.taxAmount);
-                    var discountAmount = itemInfo.Sum(x => x.discount);
-                    var totalAmountWithTax = itemInfo.Sum(x => x.itemTotalAmountWithoutTax + x.taxAmount - x.discount);
+                    var sumOfTotalLineAmountWithoutTax = Math.Round(itemInfo.Sum(x => x.unitPrice * x.quantity),0);
+                    var totalAmountWithoutTax = Math.Round(itemInfo.Sum(x => x.itemTotalAmountWithoutTax),0);
+                    var totalTaxAmount = Math.Round(itemInfo.Sum(x => x.taxAmount), 0);
+                    var discountAmount = Math.Round(itemInfo.Sum(x => x.discount), 0);
+                    var totalAmountWithTax =Math.Round( itemInfo.Sum(x => x.itemTotalAmountWithoutTax + x.taxAmount - x.discount),0);
 
                     var summarizeInfo = new
                     {
@@ -456,8 +456,8 @@ namespace GolfService.Infrastructure.Persistence.Repositories.Einvoices
                         .Select(g => new
                         {
                             taxPercentage = g.Key,
-                            taxableAmount = g.Sum(x => (x.itemTotalAmountWithoutTax - x.discount)),
-                            taxAmount = g.Sum(x => x.taxAmount)
+                            taxableAmount =Math.Round( g.Sum(x => (x.itemTotalAmountWithoutTax - x.discount)),0),
+                            taxAmount = Math.Round(g.Sum(x => x.taxAmount),0)
                         })
                         .ToList();
 

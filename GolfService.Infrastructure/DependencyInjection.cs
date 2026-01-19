@@ -39,6 +39,7 @@ namespace GolfService.Infrastructure
             service.AddScoped(typeof(ILineAndPriceRepositories), typeof(LineAndPriceRepositories));
             service.AddScoped(typeof(IMemberRepository), typeof(MemberRepository));
             service.AddScoped(typeof(IEinvoiceViettelRepositories), typeof(EinvoiceViettelRepositories));
+            service.AddScoped<IEinvoiceBkav, EinvoiceBkavService>();
             service.AddScoped(typeof(IReportDebitRepository), typeof(ReportDebitRepository));
             service.AddScoped(typeof(IReportTotalRevenueRepositories), typeof(ReportTotalRevenueRepositories));
             service.AddHttpClient();
